@@ -2,383 +2,717 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<title>Performance Display Dashboard</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Telesales Deficit Report</title>
+
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f172a; color: #e5e7eb; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
-  header { background: linear-gradient(135deg, #0f172a, #1e293b); border-bottom: 3px solid #ba9305; padding: 18px 32px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
-  .header-left { display: flex; align-items: center; gap: 20px; }
-  .logo { width: 44px; height: 44px; background: #ba9305; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 20px; color: #020617; }
-  .title { font-size: 22px; font-weight: 700; color: #f8fafc; }
-  .subtitle { font-size: 12px; color: #64748b; margin-top: 2px; }
-  .header-right { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; position: relative; }
-  .overlay { position: absolute; inset: 0; background: rgba(15,23,42,.6); border-radius: 8px; display: flex; align-items: center; justify-content: center; z-index: 10; opacity: 0; pointer-events: none; transition: opacity .2s; }
-  .overlay.active { opacity: 1; pointer-events: all; }
-  .spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid #334155; border-top-color: #ba9305; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: middle; margin-right: 10px; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .filter-select { position: relative; }
-  .filter-select select { padding: 12px 42px 12px 16px; border-radius: 10px; border: 2px solid #334155; background: #1e293b; color: #f1f5f9; font-size: 16px; font-weight: 600; cursor: pointer; appearance: none; -webkit-appearance: none; outline: none; min-width: 160px; }
-  .filter-select select:hover:not(:disabled), .filter-select select:focus { border-color: #ba9305; }
-  .filter-select select:disabled { opacity: .5; cursor: not-allowed; }
-  .filter-select::after { content: "\25BE"; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: #ba9305; pointer-events: none; }
-  .branch-selector select { min-width: 240px; }
-  .custom-range { display: none; align-items: center; gap: 8px; }
-  .custom-range.visible { display: flex; }
-  .custom-range input { padding: 10px; border-radius: 8px; border: 2px solid #334155; background: #1e293b; color: #f1f5f9; font-size: 14px; }
-  .custom-range label { font-size: 11px; color: #ba9305; font-weight: 800; text-transform: uppercase; }
-  .table-section { flex: 1; padding: 24px 32px; display: flex; flex-direction: column; min-height: 0; }
-  .table-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
-  .table-title { font-size: 18px; font-weight: 700; color: #f1f5f9; }
-  .tools { display: flex; align-items: center; gap: 12px; }
-  .count { font-size: 13px; color: #64748b; background: #1e293b; padding: 6px 18px; border-radius: 99px; font-weight: 600; }
-  .search { padding: 10px 16px; border-radius: 10px; border: 2px solid #334155; background: #0f172a; color: #f1f5f9; font-size: 15px; width: 260px; outline: none; }
-  .search:focus { border-color: #ba9305; }
-  .table-wrap { flex: 1; overflow-y: auto; border-radius: 20px; border: 1px solid #334155; background: #0f172a; }
-  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  thead th { position: sticky; top: 0; background: #1e293b; color: #94a3b8; text-transform: uppercase; font-size: 12px; letter-spacing: 1px; font-weight: 700; padding: 18px 20px; border-bottom: 2px solid #334155; text-align: left; cursor: pointer; user-select: none; }
-  thead th:hover { color: #f1f5f9; }
-  thead th.active { color: #ba9305; }
-  th:nth-child(3), td:nth-child(3) { text-align: right; width: 28%; }
-  th:nth-child(1), td:nth-child(1) { width: 40%; }
-  td { padding: 14px 20px; border-bottom: 1px solid #1e293b; color: #cbd5e1; font-size: 15px; }
-  tbody tr:hover { background: rgba(30,41,59,.6); }
-  .name { font-weight: 700; color: #f1f5f9; }
-  .branch { color: #94a3b8; }
-  .deficit { font-weight: 700; font-variant-numeric: tabular-nums; }
-  .neg { color: #ef4444; }
-  .pos { color: #22c55e; }
-  .msg td { text-align: center; padding: 60px 20px; color: #64748b; }
-  footer { text-align: center; padding: 20px; font-size: 12px; color: #475569; border-top: 1px solid #1e293b; }
-  footer .hl { color: #ba9305; font-weight: 600; }
-  .toast { position: fixed; bottom: 30px; right: 30px; background: #1e293b; border: 1px solid #334155; border-left: 4px solid #ef4444; color: #f1f5f9; padding: 16px 24px; border-radius: 12px; font-weight: 600; z-index: 999; transform: translateX(120%); transition: transform .35s; max-width: 380px; }
-  .toast.show { transform: translateX(0); }
-  .toast.retry { border-left-color: #38bdf8; }
-  @media (max-width: 600px) {
-    header, .table-section { padding: 16px 18px; }
-    .header-right, .filter-select, .filter-select select, .search { width: 100%; }
-    td, thead th { padding: 12px; font-size: 13px; }
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    font-weight: bold;
+    background: #0f172a;
+    color: #e5e7eb;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
   }
 
-  /* ── Wall panel mode ── */
-  .title { font-size: clamp(24px, 2vw, 40px); }
-  .subtitle { font-size: clamp(13px, 1vw, 20px); }
-  .table-title { font-size: clamp(24px, 2vw, 40px); }
-  .count { font-size: clamp(16px, 1.3vw, 26px); }
-  .table-section { padding: 16px 32px 12px; }
-  .table-wrap { scrollbar-width: none; scroll-behavior: auto; }
-  .table-wrap::-webkit-scrollbar { display: none; }
-  thead th { font-size: clamp(18px, 1.6vw, 32px); padding: 22px 28px; cursor: default; color: #ba9305; }
-  thead th:hover { color: #ba9305; }
-  td { font-size: clamp(26px, 2.6vw, 52px); padding: 22px 28px; }
-  tbody tr:nth-child(even) { background: rgba(30,41,59,.45); }
-  th:nth-child(1), td:nth-child(1) { width: 38%; }
-  th:nth-child(2), td:nth-child(2) { width: 30%; }
-  th:nth-child(3), td:nth-child(3) { width: 32%; }
-  .msg td { font-size: clamp(22px, 2vw, 40px); }
-  footer { padding: 10px; }
+  header {
+    padding: 16px;
+    text-align: center;
+    font-size: 28px;
+    background: #ba9305;
+    color: #020617;
+  }
+
+  /* ========== TICKER BAR ========== */
+  #branchStats {
+    background: #1e293b;
+    overflow: hidden;
+    padding: 10px 0;
+    border-bottom: 2px solid #334155;
+    position: relative;
+  }
+
+  #branchStats::before,
+  #branchStats::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 80px;
+    z-index: 2;
+    pointer-events: none;
+  }
+  #branchStats::before {
+    left: 0;
+    background: linear-gradient(to right, #1e293b, transparent);
+  }
+  #branchStats::after {
+    right: 0;
+    background: linear-gradient(to left, #1e293b, transparent);
+  }
+
+  #branchTicker {
+    display: flex;
+    width: max-content;
+    animation: tickerScroll var(--ticker-duration, 25s) linear infinite;
+  }
+
+  #branchTicker:hover {
+    animation-play-state: paused;
+  }
+
+  .branch-card {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 210px;
+    height: 66px;
+    margin: 0 18px;
+    padding: 6px 28px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-left: 4px solid #475569;
+    position: relative;
+    transition: background 0.3s;
+  }
+
+  .branch-card:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .branch-card.accent-high   { border-left-color: #22c55e; }
+  .branch-card.accent-medium { border-left-color: #facc15; }
+  .branch-card.accent-low    { border-left-color: #ef4444; }
+
+  .branch-card .branch-name {
+    font-size: 12px;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 3px;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+  }
+
+  .branch-card .branch-perf {
+    font-size: 28px;
+    font-weight: bold;
+    line-height: 1;
+  }
+
+  .branch-card .branch-bar {
+    position: absolute;
+    bottom: 0;
+    left: 4px;
+    right: 0;
+    height: 3px;
+    border-radius: 0 0 6px 0;
+    background: rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+  }
+
+  .branch-card .branch-bar-fill {
+    height: 100%;
+    border-radius: 0 0 6px 0;
+    transition: width 0.8s ease;
+  }
+
+  .perf-high   { color: #22c55e; }
+  .perf-medium { color: #facc15; }
+  .perf-low    { color: #ef4444; }
+
+  .bar-high   { background: #22c55e; }
+  .bar-medium { background: #facc15; }
+  .bar-low    { background: #ef4444; }
+
+  /* Target Badges */
+  .target-badge {
+    font-size: 8px;
+    padding: 2px 4px;
+    border-radius: 3px;
+    margin-left: 6px;
+    vertical-align: middle;
+    text-transform: uppercase;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+  }
+  .target-badge.double { background: #ba9305; color: #020617; }
+  .target-badge.special { background: #38bdf8; color: #020617; }
+
+  @keyframes tickerScroll {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+  }
+
+  /* ========== TABLE ========== */
+  .container {
+    flex: 1;
+    padding: 0 20px;
+    overflow: hidden;
+  }
+
+  .table-container {
+    height: 100%;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .table-container::-webkit-scrollbar {
+    display: none;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 24px;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    background: #1e293b;
+    color: #93c5fd;
+    text-transform: uppercase;
+    font-size: 15px;
+    z-index: 2;
+  }
+
+  th,
+  td {
+    padding: 14px;
+    border-bottom: 1px solid #334155;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  th:nth-child(1),
+  td:nth-child(1) {
+    width: 70px;
+    text-align: center;
+  }
+
+  th:nth-child(2),
+  td:nth-child(2) {
+    width: 35%;
+  }
+
+  th:nth-child(3),
+  td:nth-child(3) {
+    width: 25%;
+  }
+
+  th:nth-child(4),
+  td:nth-child(4) {
+    width: 20%;
+    text-align: center;
+  }
+
+  th:nth-child(5),
+  td:nth-child(5) {
+    width: 20%;
+    text-align: center;
+  }
+
+  tbody tr:nth-child(even) {
+    background: #020617;
+  }
+
+  tbody tr:hover {
+    background: #1e293b;
+  }
+
+  .high   { color: #2563eb; }
+  .medium { color: #facc15; }
+  .low    { color: #ef4444; }
+
+  .rank {
+    color: #38bdf8;
+    font-weight: bold;
+    width: 60px;
+  }
+
+  footer {
+    text-align: center;
+    padding: 10px;
+    font-size: 14px;
+    background: #f8fafc;
+    color: #020617;
+  }
 </style>
 </head>
+
 <body>
 
-<header>
-  <div class="header-left">
-    <div class="logo">IP</div>
-    <div>
-      <div class="title">Telesales Deficit Report</div>
-      <div class="subtitle">Individual Telesales Deficit</div>
-    </div>
-  </div>
-  <div class="header-right">
-    <div class="overlay" id="loading"><span class="spinner" style="margin:0"></span></div>
-    <div class="filter-select">
-      <select id="dateSelect">
-        <option value="today" selected>Today</option>
-        <option value="yesterday">Yesterday</option>
-        <option value="7days">Last 7 Days</option>
-        <option value="30days">Last 30 Days</option>
-        <option value="90days">Last 90 Days</option>
-        <option value="custom">Custom Range</option>
-      </select>
-    </div>
-    <div class="custom-range" id="customRange">
-      <label>From</label><input type="date" id="dateFrom">
-      <label>To</label><input type="date" id="dateTo">
-    </div>
-    <div class="filter-select branch-selector">
-      <select id="branchSelect"><option value="">All Branches</option></select>
-    </div>
-  </div>
-</header>
+<header>Performance Display Dashboard</header>
 
-<div class="table-section">
-  <div class="table-header">
-    <div class="table-title">Telesales Deficit</div>
-    <div class="tools">
-      <span class="count" id="count">0 people</span>
-    </div>
-  </div>
-  <div class="table-wrap" id="tableWrap">
+<div id="branchStats">
+  <div id="branchTicker"></div>
+</div>
+
+<div class="container">
+  <div class="table-container" id="scrollContainer">
     <table>
       <thead>
         <tr>
-          <th>Telesales Name</th>
+          <th>#</th>
+          <th>Telesale Name</th>
           <th>Branch</th>
-          <th>Deficit</th>
+          <th>Sales (%)</th>
+          <th>Customer Orders</th>
         </tr>
       </thead>
       <tbody id="tableBody">
-        <tr class="msg"><td colspan="3"><span class="spinner"></span>Loading telesales data...</td></tr>
+        <tr><td colspan="5">Loading data…</td></tr>
       </tbody>
     </table>
   </div>
 </div>
 
 <footer>
-  Last updated: <span class="hl" id="lastUpdated">—</span> &nbsp;|&nbsp; Auto-refreshes every 10 mins &nbsp;|&nbsp;
-  Designed and Managed by <span class="hl">MIS.DPT</span>
+  Last updated: <span id="lastUpdated"></span><br>
+  Designed and Managed by MIS.DPT
 </footer>
 
-<div class="toast" id="toast"></div>
 
 <script>
-const API_URL = "https://dashboard-proxy.mis-philmed01-dpt.workers.dev/pharma/";
-const AUTO_REFRESH_MS = 600000;
-const LOOKBACK_DAYS = 365;
-
-let allRawData = [], rows = [];
-let isLoading = false, abortCtrl = null;
-
-/* ── Branches ─────────────────────────────────────────────── */
-const branchNames = {
-  "orgbranch-683976e3994a072a600cbd7a":"Head Office","orgbranch-684558f576bd774c32f00d8e":"Naivasha","orgbranch-68455bea76bd774c32f031cc":"Kitengela",
-  "orgbranch-68458a4b76bd774c32f10527":"Githurai","orgbranch-684593b176bd774c32f150c6":"Kawangware Wholesale","orgbranch-685001107d3c6f75c8c1d42e":"Karatina",
-  "orgbranch-685001217d3c6f75c8c1d491":"Meru","orgbranch-6850012f7d3c6f75c8c1d4f4":"Busia","orgbranch-685001387d3c6f75c8c1d557":"Mombasa Wholesale",
-  "orgbranch-685001457d3c6f75c8c1d5ba":"Kisii","orgbranch-685001557d3c6f75c8c1d61d":"Philton","orgbranch-6850015d7d3c6f75c8c1d680":"Kitui Wholesale",
-  "orgbranch-685001667d3c6f75c8c1d6e3":"Philmed Malindi","orgbranch-685001967d3c6f75c8c1d746":"Kericho","orgbranch-6850019e7d6f75c8c1d7a9":"Nakuru",
-  "orgbranch-685001a77d3c6f75c8c1d80c":"Kisumu","orgbranch-685001b17d3c6f75c8c1d86f":"Philmed Eldoret","orgbranch-685001c17d3c6f75c8c1d8d2":"Philmed Thika",
-  "orgbranch-685001ce7d3c6f75c8c1d935":"Voi Branch","orgbranch-685001e27d3c6f75c8c1d998":"Kendia","orgbranch-685001f37d3c6f75c8c1d9fb":"Kakamega",
-  "orgbranch-685001ff7d3c6f75c8c1da5e":"Bungoma","orgbranch-685002097d3c6f75c8c1dac1":"Makindu","orgbranch-685002137d3c6f75c8c1db4f":"Rongai Wholesale",
-  "orgbranch-685002247d3c6f75c8c1dc25":"Embu","orgbranch-69df9dc58418a65253e015a6":"Arms Narok Wholesale","orgbranch-69f7511b83ba28b7dda7ccd1":"Ol Kalou",
-  "orgbranch-6a8c509e44cec8b9b30ec559":"Wote","orgbranch-6a840bfb1936a960f8ec3e7a":"Migori","orgbranch-6a14177260c3a453acb56ceb":"Nanyuki",
-  "orgbranch-6a588d82cd53be440ee3078b":"Umoja","orgbranch-6a589046cd53be440e2444b8":"Mwiki","orgbranch-6a5891b4cd53be440e4edbcb":"Silvergates Rongai",
-  "orgbranch-6a58930bcd53be440e78342f":"Nanyuki Chemist","orgbranch-6aab99c53cab8a51560407fb":"Silvergate Jacaranda","orgbranch-6908bd9a4397ba1eb00a1783":"Kawangware Retail",
-  "orgbranch-69d903089ca75f00087a0446":"Silvergates Imara","orgbranch-6aab9a513cab8a51560d379c":"Arms Agrovet","orgbranch-6a588df2cd53be440eec1dca":"Mihang'o",
-  "orgbranch-6a684b171ba6be0c08f8f715":"Arms Ol Kalou","orgbranch-6a5894cdcd53be440ec28678":"Arms Narok Retail","orgbranch-6aab9ac13cab8a5156147c48":"Pharmaweb Wote",
-  "orgbranch-6aab9a173cab8a51560a996e":"Pharmaweb Migori","orgbranch-6908be314397ba1eb00cbd10":"Mombasa Retail","orgbranch-6909a662c9bd2cf7596be81d":"Kitui Retail",
-  "orgbranch-6a588d19cd53be440eda95d1":"Silvergates Health Solutions","orgbranch-6a588cbdcd53be440ed40590":"Nolimit Healthcare","orgbranch-6908bd8a4397ba1eb009baf2":"Rongai Retail",
-  "orgbranch-6a588c18cd53be440ec8a011":"Kawangware Retail 2"
-};
-const RETAIL_IDS = new Set(["orgbranch-6a5891b4cd53be440e4edbcb","orgbranch-6a58930bcd53be440e78342f","orgbranch-6aab99c53cab8a51560407fb","orgbranch-6908bd9a4397ba1eb00a1783","orgbranch-69d903089ca75f00087a0446","orgbranch-6aab9a513cab8a51560d379c","orgbranch-6a684b171ba6be0c08f8f715","orgbranch-6a5894cdcd53be440ec28678","orgbranch-6aab9ac13cab8a5156147c48","orgbranch-6aab9a173cab8a51560a996e","orgbranch-6a588cbdcd53be440ed40590","orgbranch-6908be314397ba1eb00cbd10"]);
-const SEMI_IDS = new Set(["orgbranch-6a588d82cd53be440ee3078b","orgbranch-6a589046cd53be440e2444b8","orgbranch-6a588df2cd53be440eec1dca","orgbranch-6909a662c9bd2cf7596be81d","orgbranch-6908bd8a4397ba1eb009baf2","orgbranch-6a588d19cd53be440eda95d1","orgbranch-6a588c18cd53be440ec8a011"]);
-
-const $ = id => document.getElementById(id);
-const branchSelect = $("branchSelect");
-Object.entries(branchNames).sort((a, b) => a[1].localeCompare(b[1])).forEach(([id, name]) => {
-  if (RETAIL_IDS.has(id) || SEMI_IDS.has(id)) return; // wholesale only
-  const o = document.createElement("option"); o.value = id; o.textContent = name; branchSelect.appendChild(o);
-});
-
-/* ── Helpers ──────────────────────────────────────────────── */
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-const fmtDate = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-const fmtKES = n => "KES " + Math.round(Number(n) || 0).toLocaleString();
-const dateKey = v => { const m = String(v || "").match(/^(\d{4}-\d{2}-\d{2})/); return m ? m[1] : null; };
-const recDate = r => dateKey(r.reportingDate || r.reportDate || r.salesDate || r.date || r.createdAt || r.updatedAt);
-const inRange = (d, s, e) => !!d && d >= s && d <= e;
-function num(v) {
-  if (v === null || v === undefined || v === "") return 0;
-  if (typeof v === "number") return Number.isFinite(v) ? v : 0;
-  const n = Number(String(v).replace(/[,%]/g, "").trim());
-  return Number.isFinite(n) ? n : 0;
-}
-// Raw deficit straight from the API per telesale record
-const getDeficit = r => num(r.dailySalesDeficit ?? r.salesDeficit ?? r.dailyDeficit ?? r.deficit);
-// Net sales for the record (used to confirm the telesale actually sold)
-const getNet = r => num(r.netDailySales ?? r.netSales ?? r.dailyNetSales ?? r.branchNetSales);
-const rowBranchId = r => r.orgBranchId || r.branchId || "";
-const rowBranchName = r => String(r.branchName || r.orgBranchName || branchNames[r.orgBranchId] || "").trim();
-const rowPerson = r => String(r.salesPersonName || r.salespersonName || r.salesPerson || r.name || "").trim();
-
-function getDateRange() {
-  const p = $("dateSelect").value, today = new Date(), end = fmtDate(today);
-  if (p === "custom") {
-    let s = $("dateFrom").value || end, e = $("dateTo").value || end;
-    if (s > e) [s, e] = [e, s];
-    return { startDate: s, endDate: e };
-  }
-  if (p === "yesterday") { const d = new Date(today); d.setDate(d.getDate() - 1); return { startDate: fmtDate(d), endDate: fmtDate(d) }; }
-  const days = { today: 1, "7days": 7, "30days": 30, "90days": 90 }[p] || 1;
-  const s = new Date(today); s.setDate(s.getDate() - days + 1);
-  return { startDate: fmtDate(s), endDate: end };
-}
-
-function syncDateInputs(p) {
-  if (p === "custom") return;
-  const { startDate, endDate } = getDateRange();
-  $("dateFrom").value = startDate; $("dateTo").value = endDate;
-}
-
-let toastTimer;
-function showToast(msg, type) {
-  const t = $("toast"); t.textContent = msg; t.className = "toast" + (type ? " " + type : "");
-  void t.offsetWidth; t.classList.add("show");
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 4500);
-}
-
-/* ── API ──────────────────────────────────────────────────── */
-async function fetchWithRetry(url, options, maxRetries = 3) {
-  for (let i = 0; i <= maxRetries; i++) {
-    try {
-      const res = await fetch(url, options);
-      if (res.status === 409 && i < maxRetries) {
-        const delay = 2 ** i * 1000 + Math.random() * 500;
-        showToast(`Rate limited — retrying in ${Math.round(delay/1000)}s...`, "retry");
-        await new Promise(r => setTimeout(r, delay)); continue;
-      }
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      return await res.json();
-    } catch (err) {
-      if (err.name === "AbortError") throw err;
-      if (i < maxRetries) { await new Promise(r => setTimeout(r, 2 ** i * 700 + Math.random() * 300)); continue; }
-      throw err;
-    }
-  }
-}
-
-function fetchRange() {
-  const end = new Date(), start = new Date(end);
-  start.setDate(start.getDate() - LOOKBACK_DAYS + 1);
-  return `startDate=${fmtDate(start)}&endDate=${fmtDate(end)}`;
-}
-const unwrap = j => Array.isArray(j) ? j : (j.data || []);
-const fetchSales = signal => fetchWithRetry(`${API_URL}sales-person-performance?pageSize=10000&${fetchRange()}`, { signal }).then(unwrap);
-
-/* ── Calculation ──────────────────────────────────────────── */
-/* Sum the raw dailySalesDeficit reported by the API for each telesale
-   (grouped by telesale + branch) over the selected date range.
-   Only telesales who actually recorded sales in the range are shown. */
-function computeRows() {
-  const { startDate, endDate } = getDateRange();
-  const selected = branchSelect.value;
-  const selectedName = (branchNames[selected] || "").toLowerCase();
-
-  const people = new Map();
-  for (const r of allRawData) {
-    if (!inRange(recDate(r), startDate, endDate)) continue;
-    const bName = rowBranchName(r), bId = rowBranchId(r);
-    if (selected) {
-      const match = (bId && bId === selected) || bName.toLowerCase() === selectedName;
-      if (!match) continue;
-    }
-    const name = rowPerson(r);
-    if (!name) continue;
-
-    const pk = `${name.toLowerCase()}||${bName.toLowerCase()}`;
-    if (!people.has(pk)) people.set(pk, { name, branch: bName, deficit: 0, sales: 0 });
-    const entry = people.get(pk);
-    entry.deficit += getDeficit(r);
-    entry.sales += getNet(r);
-  }
-
-  // Drop salespeople with zero (or negative) sales in the selected range
-  return [...people.values()].filter(p => p.sales > 0);
-}
-
-/* ── Render ───────────────────────────────────────────────── */
-function render() {
-  // Strictly Branch A-Z, then Telesales name A-Z
-  const data = [...rows].sort((a, b) =>
-    a.branch.localeCompare(b.branch, undefined, { sensitivity: "base" }) ||
-    a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
-  );
-  $("count").textContent = data.length + (data.length === 1 ? " person" : " people");
-
-  const tbody = $("tableBody");
-  if (!data.length) { tbody.innerHTML = `<tr class="msg"><td colspan="3">No telesales data found for the selected range</td></tr>`; return; }
-  tbody.innerHTML = data.map(r => {
-    const cls = r.deficit > 0 ? "neg" : "pos";
-    const label = r.deficit > 0 ? fmtKES(r.deficit) : r.deficit < 0 ? fmtKES(Math.abs(r.deficit)) + " surplus" : "On Target";
-    return `<tr><td class="name">${esc(r.name)}</td><td class="branch">${esc(r.branch)}</td><td class="deficit ${cls}">${label}</td></tr>`;
-  }).join("");
-}
-
-function refresh() {
-  if (!allRawData.length) return;
-  rows = computeRows();
-  render();
-}
-
-/* ── Loading ──────────────────────────────────────────────── */
-function setLoading(on) {
-  isLoading = on;
-  $("loading").classList.toggle("active", on);
-  ["dateSelect", "dateFrom", "dateTo", "branchSelect"].forEach(id => $(id).disabled = on);
-}
-
-async function loadAllData() {
-  if (isLoading) return;
-  if (abortCtrl) abortCtrl.abort();
-  abortCtrl = new AbortController();
-  const signal = abortCtrl.signal;
-  setLoading(true);
-  try {
-    const sales = await fetchSales(signal);
-    if (signal.aborted) return;
-    allRawData = sales;
-    refresh();
-    $("lastUpdated").textContent = new Date().toLocaleTimeString();
-  } catch (err) {
-    if (err.name === "AbortError") return;
-    console.error(err);
-    $("tableBody").innerHTML = `<tr class="msg"><td colspan="3">Failed to load data</td></tr>`;
-    showToast("Failed to load data: " + err.message);
-  } finally {
-    if (!signal.aborted) setLoading(false);
-  }
-}
-
-/* ── Events ───────────────────────────────────────────────── */
-$("dateSelect").addEventListener("change", () => {
-  const v = $("dateSelect").value;
-  $("customRange").classList.toggle("visible", v === "custom");
-  if (v === "custom") return;
-  syncDateInputs(v); refresh();
-});
-function onCustomChange() {
-  const f = $("dateFrom").value, t = $("dateTo").value;
-  if (f && t && f > t) $("dateTo").value = f;
-  refresh();
-}
-$("dateFrom").addEventListener("change", onCustomChange);
-$("dateTo").addEventListener("change", onCustomChange);
-branchSelect.addEventListener("change", refresh);
-
-/* ── Wall-panel auto scroll ───────────────────────────────── */
-const SCROLL_SPEED = 45;   // pixels per second (raise to scroll faster)
-const END_PAUSE_MS = 5000; // pause at bottom and at top
-let scrollPos = 0, lastTs = 0, pausedUntil = 0, atBottom = false;
-function autoScroll(ts) {
-  const w = $("tableWrap");
-  const max = w.scrollHeight - w.clientHeight;
-  const dt = Math.min((ts - (lastTs || ts)) / 1000, 0.1);
-  lastTs = ts;
-  if (max > 0 && ts >= pausedUntil) {
-    if (atBottom) { scrollPos = 0; w.scrollTop = 0; atBottom = false; pausedUntil = ts + END_PAUSE_MS; }
-    else {
-      scrollPos = Math.max(scrollPos, w.scrollTop) + SCROLL_SPEED * dt;
-      if (scrollPos >= max) { scrollPos = max; atBottom = true; pausedUntil = ts + END_PAUSE_MS; }
-      w.scrollTop = scrollPos;
-    }
-  } else if (max <= 0) { scrollPos = 0; }
-  requestAnimationFrame(autoScroll);
-}
-requestAnimationFrame(autoScroll);
-
-/* ── Init ─────────────────────────────────────────────────── */
-syncDateInputs("today");
-loadAllData();
-setInterval(() => { if (!isLoading) loadAllData(); }, AUTO_REFRESH_MS);
+  // Not a credential — proxy only accepts requests from this site's origin.
+  // The real API token lives ONLY in the Cloudflare worker's secrets.
+  window.API_CONFIG = {
+    API_URL: "https://dashboard-proxy.mis-philmed01-dpt.workers.dev/pharma/"
+  };
 </script>
+
+<script>
+  let scrollInterval = null;
+  let pauseTimeout = null;
+
+  /* ---------- DATE RANGE ---------- */
+  const today = new Date();
+  const yyyy = today.getFullYear();
+  const mm = String(today.getMonth() + 1).padStart(2, '0');
+  const dd = String(today.getDate()).padStart(2, '0');
+  const formattedEnd = `${yyyy}-${mm}-${dd}`;
+
+  const pastDate = new Date();
+  pastDate.setDate(today.getDate() - 7);
+  const pastY = pastDate.getFullYear();
+  const pastM = String(pastDate.getMonth() + 1).padStart(2, '0');
+  const pastD = String(pastDate.getDate()).padStart(2, '0');
+  const formattedStart = `${pastY}-${pastM}-${pastD}`;
+
+  /* ---------- WHICH BRANCHES TO SHOW ---------- */
+  const allowedBranchIds = [
+    "orgbranch-683976e3994a072a600cbd7a",//"Head Office",
+    "orgbranch-684558f576bd774c32f00d8e",// "Naivasha",
+    "orgbranch-68455bea76bd774c32f031cc",// "Kitengela",
+    "orgbranch-68458a4b76bd774c32f10527",//"Githurai",
+    "orgbranch-684593b176bd774c32f150c6",//"Kawangware Wholesale",
+    "orgbranch-685001107d3c6f75c8c1d42e",//"Karatina",
+    "orgbranch-685001217d3c6f75c8c1d491",//"Meru",
+    "orgbranch-6850012f7d3c6f75c8c1d4f4",// "Busia",
+    "orgbranch-685001387d3c6f75c8c1d557",// "Mombasa Wholesale",
+    "orgbranch-685001457d3c6f75c8c1d5ba",//"Kisii",
+    "orgbranch-685001557d3c6f75c8c1d61d",// "Philton",
+    "orgbranch-6850015d7d3c6f75c8c1d680",//"Kitui Wholesale",
+    "orgbranch-685001667d3c6f75c8c1d6e3",//"Philmed Malindi",
+    "orgbranch-685001967d3c6f75c8c1d746",// "Kericho",
+    "orgbranch-6850019e7d6f75c8c1d7a9",//"Nakuru",
+    "orgbranch-685001a77d3c6f75c8c1d80c",// "Kisumu",
+    "orgbranch-685001b17d3c6f75c8c1d86f",//"Philmed Eldoret",
+    "orgbranch-685001c17d3c6f75c8c1d8d2",//"Philmed Thika",
+    "orgbranch-685001ce7d3c6f75c8c1d935",//"Voi Branch",
+    "orgbranch-685001e27d3c6f75c8c1d998",//"Kendia",
+    "orgbranch-685001f37d3c6f75c8c1d9fb",// "Kakamega",
+    "orgbranch-685001ff7d3c6f75c8c1da5e",//"Bungoma",
+    "orgbranch-685002097d3c6f75c8c1dac1",//"Makindu",
+    "orgbranch-685002137d3c6f75c8c1db4f",//"Rongai Wholesale",
+    "orgbranch-685002247d3c6f75c8c1dc25",//"Embu",
+    "orgbranch-69df9dc58418a65253e015a6",//"Arms Narok Wholesale",
+    "orgbranch-69f7511b83ba28b7dda7ccd1",// "Ol Kalou",
+    "orgbranch-6a8c509e44cec8b9b30ec559",//"Wote",
+    "orgbranch-6a840bfb1936a960f8ec3e7a",//"Migori",
+    "orgbranch-6a14177260c3a453acb56ceb",//"Nanyuki",
+    "orgbranch-6aede2bf10ab06791b2c6222",// "Chavakali",
+   "orgbranch-6afd53772e4adf8e7557ac1f",// "Keroka",
+   "orgbranch-6afd538d2e4adf8e7558a39f" // "Lodwar"
+  ];
+
+  const branchNames = {
+    "orgbranch-683976e3994a072a600cbd7a": "Head Office",
+    "orgbranch-684558f576bd774c32f00d8e": "Naivasha",
+    "orgbranch-68455bea76bd774c32f031cc": "Kitengela",
+    "orgbranch-68458a4b76bd774c32f10527": "Githurai",
+    "orgbranch-684593b176bd774c32f150c6": "Kawangware Wholesale",
+    "orgbranch-685001107d3c6f75c8c1d42e": "Karatina",
+    "orgbranch-685001217d3c6f75c8c1d491": "Meru",
+    "orgbranch-6850012f7d3c6f75c8c1d4f4": "Busia",
+    "orgbranch-685001387d3c6f75c8c1d557": "Mombasa Wholesale",
+    "orgbranch-685001457d3c6f75c8c1d5ba": "Kisii",
+    "orgbranch-685001557d3c6f75c8c1d61d": "Philton",
+    "orgbranch-6850015d7d3c6f75c8c1d680": "Kitui Wholesale",
+    "orgbranch-685001667d3c6f75c8c1d6e3": "Philmed Malindi",
+    "orgbranch-685001967d3c6f75c8c1d746": "Kericho",
+    "orgbranch-6850019e7d6f75c8c1d7a9": "Nakuru",
+    "orgbranch-685001a77d3c6f75c8c1d80c": "Kisumu",
+    "orgbranch-685001b17d3c6f75c8c1d86f": "Philmed Eldoret",
+    "orgbranch-685001c17d3c6f75c8c1d8d2": "Philmed Thika",
+    "orgbranch-685001ce7d3c6f75c8c1d935": "Voi Branch",
+    "orgbranch-685001e27d3c6f75c8c1d998": "Kendia",
+    "orgbranch-685001f37d3c6f75c8c1d9fb": "Kakamega",
+    "orgbranch-685001ff7d3c6f75c8c1da5e": "Bungoma",
+    "orgbranch-685002097d3c6f75c8c1dac1": "Makindu",
+    "orgbranch-685002137d3c6f75c8c1db4f": "Rongai Wholesale",
+    "orgbranch-685002247d3c6f75c8c1dc25": "Embu",
+    "orgbranch-69df9dc58418a65253e015a6": "Arms Narok Wholesale",
+    "orgbranch-69f7511b83ba28b7dda7ccd1": "Ol Kalou",
+    "orgbranch-6a8c509e44cec8b9b30ec559": "Wote",
+    "orgbranch-6a840bfb1936a960f8ec3e7a": "Migori",
+    "orgbranch-6a14177260c3a453acb56ceb": "Nanyuki",
+    "orgbranch-6a588d82cd53be440ee3078b": "Umoja",
+    "orgbranch-6a589046cd53be440e2444b8": "Mwiki",
+    "orgbranch-6a5891b4cd53be440e4edbcb": "Silvergates Rongai",
+    "orgbranch-6a58930bcd53be440e78342f": "Nanyuki Chemist",
+    "orgbranch-6aab99c53cab8a51560407fb": "Silvergates Jacaranda",
+    "orgbranch-6908bd9a4397ba1eb00a1783": "Kawangware Retail 1",
+    "orgbranch-69d903089ca75f00087a0446": "Silvergates Imara",
+    "orgbranch-6aab9a513cab8a51560d379c": "Arms Agrovet",
+    "orgbranch-6a588df2cd53be440eec1dca": "Mihang'o",
+    "orgbranch-6a684b171ba6be0c08f8f715": "Arms Ol Kalou",
+    "orgbranch-6a5894cdcd53be440ec28678": "Arms Narok Retail",
+    "orgbranch-6aab9ac13cab8a5156147c48": "Pharmaweb Wote",
+    "orgbranch-6aab9a173cab8a51560a996e": "Pharmaweb Migori",
+    "orgbranch-6908be314397ba1eb00cbd10": "Mombasa Retail",
+    "orgbranch-6909a662c9bd2cf7596be81d": "Kitui Retail",
+    "orgbranch-6a588d19cd53be440eda95d1": "Silvergates Health Solutions",
+    "orgbranch-6a588cbdcd53be440ed40590": "Nolimit Healthcare",
+    "orgbranch-6908bd8a4397ba1eb009baf2": "Rongai Retail",
+    "orgbranch-6a588c18cd53be440ec8a011": "Kawangware Retail 2",
+   "orgbranch-6aede2bf10ab06791b2c6222" : "Chavakali",
+   "orgbranch-6afd53772e4adf8e7557ac1f" : "Keroka",
+   "orgbranch-6afd538d2e4adf8e7558a39f" : "Lodwar"
+  };
+
+  const allowedBranchNames = new Set(
+    allowedBranchIds.map(id => branchNames[id]).filter(Boolean)
+  );
+
+  /* ---------- PEOPLE TO HIDE FROM TABLE ---------- */
+  const hiddenSalesPeople = [
+    "Triphonia Wanza",
+    "Maronga Ombaso Benerd",
+    "Dennis Nyabuto Nyaberi"
+  ];
+
+  /* ---------- SPECIAL TARGET & DOUBLE GIFTING LOGIC ---------- */
+  const ID_KAWANGWARE = "orgbranch-684593b176bd774c32f150c6";
+  const ID_RONGAI = "orgbranch-685002137d3c6f75c8c1db4f";
+  const ID_KITENGEELA = "orgbranch-68455bea76bd774c32f031cc";
+  const ID_KITUI = "orgbranch-6850015d7d3c6f75c8c1d680";
+
+  function getTargetMultiplier(dateStr, branchId) {
+    // Only apply for today's date
+    if (dateStr !== formattedEnd) return { multiplier: 1, type: "none" };
+
+    const dateObj = new Date(dateStr + "T00:00:00");
+    const dayOfWeek = dateObj.getDay(); // 0 = Sun, 1 = Mon, ..., 6 = Sat
+
+    function isLastWeekdayOfMonth(date, targetDay) {
+      if (date.getDay() !== targetDay) return false;
+      const lastDayOfMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0);
+      return date.getDate() + 7 > lastDayOfMonth.getDate();
+    }
+
+    // 1. Check Double Gifting FIRST (Overrides Special Targets)
+    if (dayOfWeek === 2 && isLastWeekdayOfMonth(dateObj, 2) && branchId === ID_KITUI) return { multiplier: 1.5, type: "double" };
+    if (dayOfWeek === 3 && isLastWeekdayOfMonth(dateObj, 3) && branchId === ID_KAWANGWARE) return { multiplier: 1.5, type: "double" };
+    if (dayOfWeek === 5 && isLastWeekdayOfMonth(dateObj, 5) && (branchId === ID_KITENGEELA || branchId === ID_RONGAI)) return { multiplier: 1.5, type: "double" };
+    
+    if (dayOfWeek === 4 && isLastWeekdayOfMonth(dateObj, 4)) {
+      if (![ID_KITUI, ID_KAWANGWARE, ID_KITENGEELA, ID_RONGAI].includes(branchId)) return { multiplier: 1.5, type: "double" };
+    }
+
+    // 2. Check Special Targets
+    if (dayOfWeek === 1) return { multiplier: 0.7, type: "special" };
+
+    if (dayOfWeek === 2) {
+      if (branchId === ID_KAWANGWARE || branchId === ID_RONGAI) return { multiplier: 0.6, type: "special" };
+      return { multiplier: 0.8, type: "special" };
+    }
+
+    if (dayOfWeek === 3) {
+      if (branchId === ID_KAWANGWARE || branchId === ID_RONGAI) return { multiplier: 0.8, type: "special" };
+      return { multiplier: 0.6, type: "special" };
+    }
+
+    if (dayOfWeek === 4) {
+      if (branchId === ID_KITENGEELA || branchId === ID_KAWANGWARE || branchId === ID_RONGAI) return { multiplier: 0.6, type: "special" };
+      return { multiplier: 0.8, type: "special" };
+    }
+
+    if (dayOfWeek === 5) {
+      if (branchId === ID_KAWANGWARE || branchId === ID_RONGAI || branchId === ID_KITENGEELA) return { multiplier: 0.8, type: "special" };
+      return { multiplier: 0.6, type: "special" };
+    }
+
+    if (dayOfWeek === 0) return { multiplier: 0.6, type: "special" };
+
+    return { multiplier: 1.0, type: "none" };
+  }
+
+  /* ---------- API CONFIG ---------- */
+  const BASE_API =
+    `${window.API_CONFIG.API_URL}sales-person-performance?pageSize=10000&startDate=${formattedEnd}&endDate=${formattedEnd}`;
+
+  /* ── Branch performance data store (cached) ──────────────── */
+  let branchPerfData = [];
+
+  /* ── Match branch by name across the two endpoints ───────── */
+  function getBranchPerfByName(name) {
+    if (!name) return null;
+    const normalized = name.toLowerCase().trim();
+    return branchPerfData.find(d =>
+      (d.orgBranchName || "").toLowerCase().trim() === normalized
+    ) || null;
+  }
+
+  /* ===================== FETCH BRANCH PERFORMANCE ===================== */
+  async function fetchBranchPerformance() {
+    const url = `${window.API_CONFIG.API_URL}branch-sales-performance-reports`;
+
+    const res = await fetch(url, {
+      headers: {
+        "Content-Type": "application/json"
+      }
+    });
+
+    if (!res.ok) throw new Error("Branch perf HTTP " + res.status);
+    const json = await res.json();
+
+    const dataArr = Array.isArray(json) ? json : (json.data || []);
+    if (dataArr.length > 0) {
+      console.log("%c[Branch Perf Sample]", "color:#ba9305;font-weight:bold", dataArr[0]);
+    }
+
+    return dataArr;
+  }
+
+  /* ===================== AUTO SCROLL TABLE ===================== */
+  function startAutoScroll() {
+    const c = document.getElementById("scrollContainer");
+
+    if (scrollInterval) clearInterval(scrollInterval);
+    if (pauseTimeout) clearTimeout(pauseTimeout);
+
+    if (c.scrollHeight <= c.clientHeight) return;
+
+    let direction = 1;
+    let isPaused = false;
+
+    scrollInterval = setInterval(() => {
+      if (isPaused) return;
+
+      c.scrollTop += direction * 2;
+
+      if (c.scrollTop >= c.scrollHeight - c.clientHeight && direction === 1) {
+        c.scrollTop = c.scrollHeight - c.clientHeight;
+        isPaused = true;
+        pauseTimeout = setTimeout(() => {
+          direction = -1;
+          isPaused = false;
+        }, 5000);
+      }
+
+      if (c.scrollTop <= 0 && direction === -1) {
+        c.scrollTop = 0;
+        isPaused = true;
+        pauseTimeout = setTimeout(() => {
+          direction = 1;
+          isPaused = false;
+        }, 5000);
+      }
+    }, 30);
+  }
+
+  /* ===================== FETCH PAGINATED DATA ===================== */
+  async function fetchPage(pageNum) {
+    const response = await fetch(`${BASE_API}&pageNum=${pageNum}`, {
+      headers: {
+        "Content-Type": "application/json"
+      }
+    });
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
+    return await response.json();
+  }
+
+  /* ===================== BUILD TICKER ===================== */
+  function buildTicker() {
+    let cardsHTML = "";
+
+    allowedBranchIds.forEach(branchId => {
+      const name = branchNames[branchId];
+      if (!name) return;
+
+      const entry = getBranchPerfByName(name);
+
+      let performance = 0;
+      let targetInfo = { multiplier: 1, type: "none" };
+
+      if (entry) {
+        // Extract raw target and net sales
+        const rawTarget = Number(entry.dailySalesTarget || 0);
+        const netSales = Number(entry.netDailySales || 0);
+        
+        // Apply Special Target & Double Gifting multipliers for today
+        targetInfo = getTargetMultiplier(formattedEnd, branchId);
+        const adjustedTarget = rawTarget * targetInfo.multiplier;
+        
+        // Recalculate performance based on adjusted target
+        performance = adjustedTarget > 0 ? (netSales / adjustedTarget) * 100 : 0;
+      } else {
+        console.warn(`[Ticker] "${name}" not found in branch performance data.`);
+      }
+
+      const tier =
+        performance >= 80 ? "high" :
+        performance >= 50 ? "medium" : "low";
+
+      const barWidth = Math.min(performance, 100).toFixed(1);
+
+      // Add visual badge if a special/double target is active
+      const badgeHTML = targetInfo.type !== "none" 
+        ? `<span class="target-badge ${targetInfo.type}">${targetInfo.type === 'double' ? 'DOUBLE' : 'SPECIAL'}</span>` 
+        : '';
+
+      cardsHTML += `
+        <div class="branch-card accent-${tier}">
+          <span class="branch-name">${name} ${badgeHTML}</span>
+          <span class="branch-perf perf-${tier}">${performance.toFixed(1)}%</span>
+          <div class="branch-bar">
+            <div class="branch-bar-fill bar-${tier}" style="width:${barWidth}%"></div>
+          </div>
+        </div>
+      `;
+    });
+
+    const ticker = document.getElementById("branchTicker");
+    ticker.innerHTML = cardsHTML + cardsHTML;
+
+    const singleSetWidth = allowedBranchIds.length * 246;
+    const duration = Math.max(12, singleSetWidth / 55);
+    ticker.style.setProperty("--ticker-duration", duration + "s");
+  }
+
+  /* ===================== LOAD ALL PAGES ===================== */
+  async function loadAllPages() {
+    try {
+      /* Fetch branch perf only if not cached yet */
+      if (branchPerfData.length === 0) {
+        branchPerfData = await fetchBranchPerformance();
+      }
+
+      /* Fetch salesperson data */
+      let allData = [];
+
+      const firstResponse = await fetchPage(0);
+      const pageCount = firstResponse.pageCount || 1;
+      allData.push(...(firstResponse.data || []));
+
+      const promises = [];
+      for (let i = 1; i < pageCount; i++) {
+        promises.push(fetchPage(i));
+      }
+
+      const responses = await Promise.all(promises);
+      responses.forEach(res => {
+        allData.push(...(res.data || []));
+      });
+
+      /* ---------- TICKER (now applies special/double targets) ---------- */
+      buildTicker();
+
+      /* ---------- TABLE DATA ---------- */
+      const processed = allData
+        .map(d => {
+          let score = d.dailySalesScore;
+          if (typeof score === "string") {
+            score = score.replace("%", "");
+          }
+          score = Number(score);
+          return { ...d, score };
+        })
+        .filter(d => allowedBranchNames.has(d.branchName))
+        .filter(d => !isNaN(d.score) && d.score > 0)
+        .filter(d => !hiddenSalesPeople.includes(d.salesPersonName))
+        .sort((a, b) => b.score - a.score);
+
+      renderTable(processed);
+
+      document.getElementById("lastUpdated").textContent =
+        new Date().toLocaleTimeString();
+
+    } catch (err) {
+      console.error(err);
+      document.getElementById("tableBody").innerHTML =
+        `<tr><td colspan="5">Failed to load data</td></tr>`;
+    }
+  }
+
+  /* ===================== RENDER TABLE ===================== */
+  function renderTable(data) {
+    const tbody = document.getElementById("tableBody");
+
+    if (!data.length) {
+      tbody.innerHTML =
+        `<tr><td colspan="5">No sales Data Available</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = "";
+
+    data.forEach((item, index) => {
+      const sales = item.score;
+      const orders = Number(item.totalDaysCustomers || 0);
+      const cls =
+        sales >= 80 ? "high" :
+        sales >= 50 ? "medium" :
+        "low";
+
+      tbody.innerHTML += `
+        <tr>
+          <td class="rank">${index + 1}</td>
+          <td>${item.salesPersonName}</td>
+          <td>${item.branchName}</td>
+          <td class="${cls}">
+            ${sales.toFixed(1)}%
+          </td>
+          <td>${orders}</td>
+        </tr>
+      `;
+    });
+
+    document.getElementById("scrollContainer").scrollTop = 0;
+    startAutoScroll();
+  }
+
+  /* ===================== INIT ===================== */
+  loadAllPages();
+  setInterval(() => {
+    branchPerfData = [];
+    loadAllPages();
+  }, 120000);
+</script>
+
 </body>
 </html>
