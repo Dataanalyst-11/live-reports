@@ -1,0 +1,1166 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Advanced Eisenhower Matrix Task Priority Tracker">
+<title>Task Priority Tracker — Eisenhower Matrix</title>
+
+<style>
+:root{
+ --bg:#f3f5f9;--surface:#fff;--ink:#0f172a;
+ --muted:#64748b;--line:#e6e9f0;--orange:#f97316;
+ --do-now:#e11d48;--delegate:#2563eb;
+ --schedule:#0891b2;--delete:#7c3aed;
+ --done:#16a34a;--radius:18px;
+ --shadow:0 12px 32px rgba(15,23,42,.07);
+}
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;
+ font-family:Inter,"Segoe UI",system-ui,sans-serif;
+ color:var(--ink);
+ background:radial-gradient(900px 420px at 8% -10%,#ffedd5,transparent 60%),
+ radial-gradient(720px 420px at 100% 0%,#e0e7ff,transparent 55%),var(--bg);
+ -webkit-font-smoothing:antialiased;
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.container{max-width:1500px;margin:auto;padding:24px clamp(14px,3vw,38px) 50px}
+
+/* HEADER */
+.topbar{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:20px}
+.brand-card{
+ flex:1 1 400px;position:relative;overflow:hidden;
+ background:linear-gradient(135deg,#f97316,#fb923c 55%,#fdba74);
+ border-radius:var(--radius);padding:23px 27px;
+ box-shadow:0 18px 40px #f9731647;
+}
+.brand-card:after{
+ content:"";position:absolute;right:-50px;top:-60px;
+ width:200px;height:200px;border-radius:50%;background:#ffffff2e;
+}
+.brand-card h1{position:relative;z-index:1;margin:0;font-size:clamp(25px,3vw,37px);font-weight:850;letter-spacing:-.03em}
+.brand-sub{position:relative;z-index:1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.badge{background:#fde047;color:#1c1917;padding:6px 13px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+.snap{font-size:12px;font-weight:700;color:#7c2d12}
+.overall{
+ flex:1 1 320px;max-width:440px;background:white;
+ border:1px solid var(--line);border-radius:var(--radius);
+ box-shadow:var(--shadow);padding:18px 22px;
+}
+.overall-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.overall-head span{font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.overall-head strong{font-size:15px}
+.bar{height:10px;border-radius:999px;background:#eef1f6;overflow:hidden;margin:12px 0 8px}
+.bar-fill{height:100%;width:0;background:linear-gradient(90deg,#f97316,#fb923c);transition:width .4s}
+.overall-foot{font-size:12px;color:var(--muted)}
+.overall-foot b{color:var(--orange);font-size:15px}
+
+/* QUICK VIEW */
+.quick-section{margin-bottom:19px}
+.section-label{font-size:11px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.quick-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.quick-card{
+ background:white;border:1px solid var(--line);
+ border-radius:14px;padding:15px 17px;box-shadow:var(--shadow);
+ min-width:0;
+}
+.quick-card .q-label{font-size:11px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.quick-card strong{display:block;font-size:27px;margin-top:7px;letter-spacing:-.04em}
+.quick-card small{font-size:11px;color:var(--muted)}
+.quick-card.overdue strong{color:#e11d48}
+.quick-card.today strong{color:#d97706}
+.quick-card.progress-card strong{color:#2563eb}
+.quick-card.completed-card strong{color:#16a34a}
+
+/* ACTIONS */
+.action-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:16px}
+.action-btn{
+ border:1px solid var(--line);background:white;color:var(--ink);
+ border-radius:10px;padding:9px 13px;font-size:12px;font-weight:800;
+ transition:.2s;
+}
+.action-btn:hover{border-color:var(--orange);color:var(--orange);transform:translateY(-1px)}
+.action-btn.primary{background:#0f172a;color:white;border-color:#0f172a}
+.action-btn.primary:hover{background:var(--orange);border-color:var(--orange);color:white}
+.action-btn.green{background:#16a34a;color:white;border-color:#16a34a}
+.action-btn.green:hover{background:#15803d;color:white}
+.action-btn.purple{background:#7c3aed;color:white;border-color:#7c3aed}
+.backup-status{font-size:11px;font-weight:700;color:var(--muted)}
+#restoreFile{display:none}
+
+/* FILTERS */
+.filter-panel{
+ background:white;border:1px solid var(--line);
+ border-radius:14px;padding:14px 16px;margin-bottom:18px;
+}
+.filter-title{font-size:11px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.filter-chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{
+ display:inline-flex;align-items:center;gap:7px;
+ padding:8px 13px;border:1px solid var(--line);
+ border-radius:999px;background:white;color:var(--muted);
+ font-size:12px;font-weight:750;transition:.2s;
+}
+.chip:hover{border-color:#cbd5e1}
+.chip.active{background:var(--c,#0f172a);color:white;border-color:var(--c,#0f172a)}
+.chip .count{background:#0f172a12;border-radius:20px;padding:2px 7px;font-size:10px}
+.chip.active .count{background:#ffffff38;color:white}
+
+.date-filter{
+ display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:14px;
+ padding-top:13px;border-top:1px solid var(--line);
+}
+.date-filter label{font-size:11px;font-weight:800;color:var(--muted)}
+.date-filter select,.date-filter input{
+ padding:8px 10px;border:1px solid var(--line);border-radius:9px;
+ background:white;color:var(--ink);font-size:12px;min-width:125px;
+}
+.date-filter input{min-width:135px}
+.date-filter button{padding:8px 12px;border:0;background:#0f172a;color:white;border-radius:9px;font-size:11px;font-weight:800}
+.date-filter button:hover{background:var(--orange)}
+.date-range{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.hidden{display:none!important}
+
+/* MAIN LAYOUT */
+.layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:start}
+
+/* PANELS AND STICKY HEADERS */
+.panel,.completed-panel{
+ background:white;border:1px solid var(--line);
+ border-radius:var(--radius);box-shadow:var(--shadow);
+ min-width:0;overflow:visible;
+}
+.panel-head{
+ position:sticky;top:0;z-index:20;
+ display:flex;justify-content:space-between;align-items:center;
+ gap:10px;padding:17px 20px 13px;
+ background:white;border-radius:var(--radius) var(--radius) 0 0;
+ border-bottom:1px solid var(--line);
+}
+.panel-head h2{margin:0;font-size:16px}
+.muted{color:var(--muted);font-size:12px;font-weight:650}
+.table-hint{padding:11px 20px;margin:0;font-size:11px;color:var(--muted)}
+
+/* SCROLLABLE TASK TABLE */
+.table-wrap{
+ max-height:470px;
+ overflow-y:auto;
+ overflow-x:auto;
+ border-top:1px solid var(--line);
+ scrollbar-width:thin;
+ scrollbar-color:#cbd5e1 #f1f5f9;
+}
+table{width:100%;min-width:650px;border-collapse:separate;border-spacing:0;font-size:13px}
+thead th{
+ position:sticky;top:0;z-index:10;
+ text-align:left;padding:12px 13px;
+ font-size:10px;font-weight:850;letter-spacing:.08em;
+ text-transform:uppercase;color:var(--muted);
+ background:#f8fafc;border-bottom:1px solid var(--line);
+ white-space:nowrap;
+}
+thead th.center,td.center{text-align:center}
+tbody td{padding:11px 13px;border-bottom:1px solid #f1f4f9;vertical-align:middle;background:white}
+tbody tr:hover td{background:#fbfcfe}
+tbody tr td:first-child{box-shadow:inset 3px 0 0 var(--q,#cbd5e1)}
+tr.is-done td{background:#f7fdf9}
+tr.is-done .task-cell{color:var(--muted);text-decoration:line-through}
+tr.empty td{text-align:center;padding:35px 12px;color:var(--muted)}
+.status-cell select{
+ min-width:125px;padding:7px 9px;border:1px solid var(--line);
+ border-radius:8px;font-size:11px;font-weight:750;
+}
+.status-cell select.progress{background:#fef3c7;border-color:#fcd34d;color:#b45309}
+.status-cell select.notstarted{background:#f1f5f9;color:#475569}
+.status-cell select.completed{background:#dcfce7;color:#15803d}
+.task-cell{font-weight:750;max-width:260px;overflow-wrap:anywhere}
+.q-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--q);margin-right:9px}
+td.center input{width:16px;height:16px;accent-color:var(--orange)}
+.due{white-space:nowrap;color:var(--muted);font-size:11px;font-weight:700}
+.delete-task{padding:6px 9px;border:1px solid #fecaca;border-radius:8px;background:#fff1f2;color:#be123c;font-size:11px;font-weight:800}
+.delete-task:hover{background:#ffe4e6}
+.restore-task{padding:6px 9px;border:1px solid #bbf7d0;border-radius:8px;background:#f0fdf4;color:#15803d;font-size:11px;font-weight:800}
+.table-footer{padding:11px 17px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);font-weight:650}
+
+/* ADD TASK */
+.add-form{
+ display:flex;gap:9px;align-items:center;flex-wrap:wrap;
+ padding:14px 16px;border-top:1px solid var(--line);background:#fbfcfe;
+ border-radius:0 0 var(--radius) var(--radius);
+}
+.add-form input[type=text]{flex:1 1 170px;min-width:0}
+.add-form input[type=text],.add-form input[type=date]{
+ padding:10px;border:1px solid var(--line);border-radius:9px;
+ background:white;font-size:12px;
+}
+.chk{display:inline-flex;gap:5px;align-items:center;font-size:11px;font-weight:750;color:var(--muted);white-space:nowrap}
+.chk input{accent-color:var(--orange)}
+.add-form button{padding:10px 14px;background:#0f172a;color:white;border:0;border-radius:9px;font-size:12px;font-weight:800}
+.add-form button:hover{background:var(--orange)}
+
+/* QUADRANTS */
+.quadrants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.quad-card{
+ position:relative;overflow:visible;min-width:0;
+ background:white;border:1px solid var(--line);
+ border-radius:var(--radius);box-shadow:var(--shadow);
+ padding:0 15px 15px;transition:.2s;
+}
+.quad-card:before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:var(--q);border-radius:var(--radius) var(--radius) 0 0}
+.quad-card:hover{box-shadow:0 16px 36px #0f172a18}
+.quad-card header{
+ position:sticky;top:0;z-index:15;
+ background:white;padding:17px 0 9px;
+ display:flex;justify-content:space-between;align-items:center;gap:7px;
+ border-radius:var(--radius) var(--radius) 0 0;
+}
+.quad-card h3{margin:0;font-size:12px;font-weight:850;letter-spacing:.07em;color:var(--q)}
+.quad-card header span{font-size:10px;color:var(--muted);font-weight:750;white-space:nowrap}
+.hint{margin:0;font-size:10px;color:var(--muted);font-weight:650}
+.donut{position:relative;width:105px;height:105px;margin:13px auto 12px}
+.donut svg{width:100%;height:100%;transform:rotate(-90deg)}
+.donut .track{fill:none;stroke:var(--q);stroke-opacity:.14;stroke-width:13}
+.donut .arc{fill:none;stroke:var(--q);stroke-width:13;stroke-linecap:round;transition:stroke-dasharray .4s}
+.donut-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut-text strong{font-size:18px;font-weight:850}
+.donut-text span{font-size:8px;font-weight:850;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.quad-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:9px}
+.quad-list li{display:flex;gap:7px;align-items:flex-start;font-size:11px;font-weight:700;line-height:1.4}
+.quad-list .dot{width:7px;height:7px;border-radius:50%;background:var(--q);flex:none;margin-top:4px}
+.quad-list .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.quad-list em{font-style:normal;font-size:9px;color:var(--muted);white-space:nowrap}
+.quad-list .empty-list{color:var(--muted);font-weight:600}
+.quad-actions{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:13px;padding-top:10px;border-top:1px solid var(--line)}
+.quad-actions span{font-size:10px;color:var(--muted);font-weight:700}
+.quad-actions button{border:0;background:transparent;color:var(--q);font-size:10px;font-weight:850;padding:5px}
+.quad-actions button:hover{text-decoration:underline}
+
+/* COMPLETED SECTION */
+.completed-panel{margin-top:22px;scroll-margin-top:15px}
+.completed-head{
+ display:flex;justify-content:space-between;align-items:center;gap:10px;
+ padding:17px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap;
+}
+.completed-head h2{margin:0;font-size:16px}
+.completed-head p{margin:5px 0 0;font-size:11px;color:var(--muted)}
+.completed-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.completed-content{padding:0}
+.completed-content .table-wrap{max-height:420px}
+.completed-empty{padding:35px;text-align:center;color:var(--muted);font-size:13px}
+.completed-toggle{display:flex;align-items:center;gap:7px}
+
+/* LEGEND */
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:20px;padding:14px 17px;background:white;border:1px solid var(--line);border-radius:var(--radius);font-size:11px;color:var(--muted);font-weight:750}
+.legend .item{display:flex;align-items:center;gap:7px}
+.legend .sw{width:9px;height:9px;border-radius:3px}
+
+/* RESPONSIVE */
+@media(max-width:1150px){
+ .layout{grid-template-columns:1fr}
+ .quadrants{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+ .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .quick-card:last-child{grid-column:span 2}
+ .quadrants{grid-template-columns:1fr}
+ .topbar{flex-direction:column}
+ .overall{max-width:none}
+ .table-wrap{max-height:420px}
+ .panel-head{padding:14px}
+}
+@media print{
+ .action-bar,.filter-panel,.add-form,.quad-actions,.completed-actions{display:none!important}
+ body{background:white}
+ .layout{display:block}
+ .table-wrap{max-height:none;overflow:visible}
+ .panel-head,thead th,.quad-card header{position:static}
+ .completed-panel{break-before:page}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<!-- MAIN HEADER -->
+<header class="topbar">
+ <div class="brand-card">
+  <h1>Task Priority Tracker</h1>
+  <div class="brand-sub">
+   <span class="badge">Eisenhower Matrix</span>
+   <span class="snap" id="snapText">0 tasks · 0 completed</span>
+  </div>
+ </div>
+
+ <div class="overall">
+  <div class="overall-head">
+   <span>Overall progress</span>
+   <strong id="overallText">0 / 0 tasks completed</strong>
+  </div>
+  <div class="bar"><div class="bar-fill" id="overallBar"></div></div>
+  <div class="overall-foot"><b id="overallPct">0%</b> of all tasks completed</div>
+ </div>
+</header>
+
+<!-- QUICK VIEW -->
+<section class="quick-section">
+ <p class="section-label">Management Quick View</p>
+ <div class="quick-grid">
+  <div class="quick-card">
+   <span class="q-label">Active tasks</span>
+   <strong id="quickActive">0</strong>
+   <small>Outstanding tasks</small>
+  </div>
+  <div class="quick-card overdue">
+   <span class="q-label">Overdue</span>
+   <strong id="quickOverdue">0</strong>
+   <small>Past due date</small>
+  </div>
+  <div class="quick-card today">
+   <span class="q-label">Due today</span>
+   <strong id="quickToday">0</strong>
+   <small>Requires attention today</small>
+  </div>
+  <div class="quick-card progress-card">
+   <span class="q-label">In progress</span>
+   <strong id="quickProgress">0</strong>
+   <small>Currently being handled</small>
+  </div>
+  <div class="quick-card completed-card">
+   <span class="q-label">Completed</span>
+   <strong id="quickCompleted">0</strong>
+   <small>Closed tasks</small>
+  </div>
+ </div>
+</section>
+
+<!-- BACKUP ACTIONS -->
+<div class="action-bar">
+ <button class="action-btn primary" id="exportJson">↓ JSON Backup</button>
+ <button class="action-btn green" id="importButton">↑ Restore Backup</button>
+ <button class="action-btn" id="exportCsv">↓ Export Excel (CSV)</button>
+ <button class="action-btn" id="printButton">Print Tracker</button>
+ <button class="action-btn purple" id="completedButton">✓ Completed Tasks <span id="completedButtonCount">0</span></button>
+ <input type="file" id="restoreFile" accept=".json,application/json">
+ <span class="backup-status" id="backupStatus">Automatic saving enabled.</span>
+</div>
+
+<!-- QUADRANT FILTERS -->
+<section class="filter-panel">
+ <div class="filter-title">Filter by priority</div>
+ <div class="filter-chips" id="filters"></div>
+
+ <!-- DUE DATE FILTER -->
+ <div class="date-filter">
+  <label for="dueFilter">DUE DATE:</label>
+  <select id="dueFilter">
+   <option value="all">All due dates</option>
+   <option value="overdue">Overdue</option>
+   <option value="today">Due today</option>
+   <option value="tomorrow">Due tomorrow</option>
+   <option value="7days">Next 7 days</option>
+   <option value="30days">Next 30 days</option>
+   <option value="nodate">No due date</option>
+   <option value="custom">Custom date range</option>
+  </select>
+
+  <div class="date-range hidden" id="customRange">
+   <label for="dateFrom">From</label>
+   <input type="date" id="dateFrom">
+   <label for="dateTo">To</label>
+   <input type="date" id="dateTo">
+   <button type="button" id="applyDates">Apply dates</button>
+  </div>
+
+  <button type="button" id="clearFilters">Clear filters</button>
+ </div>
+</section>
+
+<!-- MAIN CONTENT -->
+<main class="layout">
+
+<!-- ALL TASKS -->
+<section class="panel" id="allTasksPanel">
+ <div class="panel-head">
+  <div>
+   <h2>All Tasks</h2>
+   <span class="muted" id="tableCount">0 tasks</span>
+  </div>
+  <span class="muted" id="tableFilterLabel">Active tasks</span>
+ </div>
+
+ <p class="table-hint">
+  Scroll inside this table to view tasks. Update status, priority or due dates.
+ </p>
+
+ <div class="table-wrap">
+  <table>
+   <thead>
+    <tr>
+     <th>Status</th>
+     <th>Task</th>
+     <th class="center">Urgent</th>
+     <th class="center">Important</th>
+     <th>Due date</th>
+     <th>Actions</th>
+    </tr>
+   </thead>
+   <tbody id="taskRows"></tbody>
+  </table>
+ </div>
+
+ <div class="table-footer" id="tableFooter">
+  Showing active tasks.
+ </div>
+
+ <form class="add-form" id="addForm">
+  <input type="text" id="newTask" placeholder="Enter a new task..." required>
+  <input type="date" id="newDue" aria-label="Due date">
+  <label class="chk"><input type="checkbox" id="newUrgent"> Urgent</label>
+  <label class="chk"><input type="checkbox" id="newImportant"> Important</label>
+  <button type="submit">+ Add Task</button>
+ </form>
+</section>
+
+<!-- QUADRANT CARDS -->
+<aside class="quadrants" id="quadrants"></aside>
+
+</main>
+
+<!-- COMPLETED TASKS: SEPARATE SECTION -->
+<section class="completed-panel" id="completedPanel">
+ <div class="completed-head">
+  <div>
+   <h2>Completed Tasks Archive</h2>
+   <p>Completed tasks are retained here and excluded from active priority cards.</p>
+  </div>
+  <div class="completed-actions">
+   <span class="muted" id="completedCount">0 completed</span>
+   <button class="action-btn" id="toggleCompleted">Hide archive ▲</button>
+  </div>
+ </div>
+ <div class="completed-content" id="completedContent">
+  <div class="table-wrap">
+   <table>
+    <thead>
+     <tr>
+      <th>Status</th>
+      <th>Task</th>
+      <th>Priority</th>
+      <th>Due date</th>
+      <th>Actions</th>
+     </tr>
+    </thead>
+    <tbody id="completedRows"></tbody>
+   </table>
+  </div>
+ </div>
+</section>
+
+<!-- LEGEND -->
+<footer class="legend">
+ <span style="color:var(--ink)">COLOUR CODE</span>
+ <span class="item"><span class="sw" style="background:#e11d48"></span>Do now</span>
+ <span class="item"><span class="sw" style="background:#2563eb"></span>Delegate</span>
+ <span class="item"><span class="sw" style="background:#0891b2"></span>Schedule</span>
+ <span class="item"><span class="sw" style="background:#7c3aed"></span>Delete</span>
+ <span class="item"><span class="sw" style="background:#f59e0b"></span>In progress</span>
+ <span class="item"><span class="sw" style="background:#16a34a"></span>Completed</span>
+</footer>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ==========================================
+   CONFIGURATION
+========================================== */
+
+const STORAGE_KEY='eisenhower_task_tracker_v1';
+const BACKUP_VERSION=1;
+const CARD_LIMIT=20;
+const C=2*Math.PI*52;
+
+const QUADRANTS={
+ doNow:{name:'DO NOW',color:'#e11d48',hint:'Urgent & important'},
+ delegate:{name:'DELEGATE',color:'#2563eb',hint:'Urgent, not important'},
+ schedule:{name:'SCHEDULE',color:'#0891b2',hint:'Important, not urgent'},
+ delete:{name:'DELETE',color:'#7c3aed',hint:'Neither urgent nor important'}
+};
+
+const FILTERS=[
+ {key:'all',label:'All tasks',color:'#0f172a'},
+ {key:'doNow',label:'Do now',color:'#e11d48'},
+ {key:'delegate',label:'Delegate',color:'#2563eb'},
+ {key:'schedule',label:'Schedule',color:'#0891b2'},
+ {key:'delete',label:'Delete',color:'#7c3aed'}
+];
+
+/* ==========================================
+   STORAGE
+========================================== */
+
+function normalizeDue(value){
+ if(!value)return '';
+
+ // New ISO format
+ if(/^\d{4}-\d{2}-\d{2}$/.test(value))return value;
+
+ // Previous format: 9-Dec-2026
+ const match=String(value).match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/);
+ if(match){
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const month=months.findIndex(m=>m.toLowerCase()===match[2].toLowerCase());
+  if(month>=0){
+   return match[3]+'-'+String(month+1).padStart(2,'0')+'-'+match[1].padStart(2,'0');
+  }
+ }
+ return '';
+}
+
+function normalizeTask(t){
+ return {
+  id:Number(t.id),
+  title:String(t.title||'').trim(),
+  status:['Not Started','In Progress','Completed'].includes(t.status)?t.status:'Not Started',
+  urgent:!!t.urgent,
+  important:!!t.important,
+  due:normalizeDue(t.due)
+ };
+}
+
+function loadTasks(){
+ try{
+  const saved=localStorage.getItem(STORAGE_KEY);
+  if(saved!==null){
+   const parsed=JSON.parse(saved);
+   if(Array.isArray(parsed)){
+    return parsed.filter(t=>t&&Number(t.id)>0&&t.title).map(normalizeTask);
+   }
+  }
+ }catch(error){
+  console.error('Restore error:',error);
+ }
+ return [];
+}
+
+let tasks=loadTasks();
+let activeFilter='all';
+let dueFilter='all';
+let customFrom='';
+let customTo='';
+let expandedCards={};
+
+function saveTasks(){
+ try{
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(tasks));
+  setBackupStatus('All changes saved automatically.','success');
+  return true;
+ }catch(error){
+  console.error(error);
+  setBackupStatus('Storage error. Download a backup immediately.','error');
+  return false;
+ }
+}
+
+/* ==========================================
+   ELEMENTS
+========================================== */
+
+const $=id=>document.getElementById(id);
+
+const tbody=$('taskRows');
+const completedRows=$('completedRows');
+const quadrantsEl=$('quadrants');
+const filtersEl=$('filters');
+const backupStatus=$('backupStatus');
+
+/* ==========================================
+   HELPERS
+========================================== */
+
+function esc(value){
+ return String(value).replace(/[&<>"']/g,ch=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;',
+  '"':'&quot;',"'":'&#39;'
+ })[ch]);
+}
+
+function quadOf(t){
+ if(t.urgent&&t.important)return 'doNow';
+ if(t.urgent)return 'delegate';
+ if(t.important)return 'schedule';
+ return 'delete';
+}
+
+function activeTasks(){
+ return tasks.filter(t=>t.status!=='Completed');
+}
+
+function completedTasks(){
+ return tasks.filter(t=>t.status==='Completed');
+}
+
+function localToday(){
+ const d=new Date();
+ return d.getFullYear()+'-'+
+  String(d.getMonth()+1).padStart(2,'0')+'-'+
+  String(d.getDate()).padStart(2,'0');
+}
+
+function addDays(date,days){
+ const d=new Date(date+'T12:00:00');
+ d.setDate(d.getDate()+days);
+ return d.getFullYear()+'-'+
+  String(d.getMonth()+1).padStart(2,'0')+'-'+
+  String(d.getDate()).padStart(2,'0');
+}
+
+function displayDate(value){
+ if(!value)return '—';
+ const p=value.split('-');
+ if(p.length!==3)return value;
+ const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ return Number(p[2])+'-'+months[Number(p[1])-1]+'-'+p[0];
+}
+
+function dateIsMatch(task){
+ const due=task.due;
+ const today=localToday();
+
+ switch(dueFilter){
+  case 'all':return true;
+  case 'nodate':return !due;
+  case 'overdue':return !!due&&due<today;
+  case 'today':return due===today;
+  case 'tomorrow':return due===addDays(today,1);
+  case '7days':return !!due&&due>=today&&due<=addDays(today,7);
+  case '30days':return !!due&&due>=today&&due<=addDays(today,30);
+  case 'custom':
+   if(!due)return false;
+   if(customFrom&&due<customFrom)return false;
+   if(customTo&&due>customTo)return false;
+   return !!(customFrom||customTo);
+  default:return true;
+ }
+}
+
+function filteredActiveTasks(){
+ return activeTasks().filter(t=>
+  (activeFilter==='all'||quadOf(t)===activeFilter)&&dateIsMatch(t)
+ );
+}
+
+function setBackupStatus(message,type){
+ backupStatus.textContent=message;
+ backupStatus.style.color=type==='error'?'#dc2626':
+  type==='success'?'#16a34a':'#64748b';
+}
+
+function statusClass(status){
+ return status==='Completed'?'completed':
+  status==='In Progress'?'progress':'notstarted';
+}
+
+function nextId(){
+ return tasks.reduce((max,t)=>Math.max(max,Number(t.id)||0),0)+1;
+}
+
+/* ==========================================
+   QUICK VIEW
+========================================== */
+
+function renderQuickView(){
+ const active=activeTasks();
+ const done=completedTasks();
+ const today=localToday();
+
+ $('quickActive').textContent=active.length;
+ $('quickOverdue').textContent=active.filter(t=>t.due&&t.due<today).length;
+ $('quickToday').textContent=active.filter(t=>t.due===today).length;
+ $('quickProgress').textContent=active.filter(t=>t.status==='In Progress').length;
+ $('quickCompleted').textContent=done.length;
+
+ const total=tasks.length;
+ const pct=total?Math.round(done.length/total*100):0;
+
+ $('overallText').textContent=done.length+' / '+total+' tasks completed';
+ $('overallPct').textContent=pct+'%';
+ $('overallBar').style.width=pct+'%';
+ $('snapText').textContent=total+' tasks · '+done.length+' completed';
+ $('completedButtonCount').textContent=done.length;
+ $('completedCount').textContent=done.length+' completed';
+}
+
+/* ==========================================
+   FILTER CHIPS
+========================================== */
+
+function renderFilters(){
+ filtersEl.innerHTML=FILTERS.map(f=>{
+  const count=activeTasks().filter(t=>
+   f.key==='all'||quadOf(t)===f.key
+  ).length;
+
+  return `<button type="button"
+   class="chip ${activeFilter===f.key?'active':''}"
+   data-filter="${f.key}" style="--c:${f.color}">
+   ${f.label}<span class="count">${count}</span>
+  </button>`;
+ }).join('');
+}
+
+/* ==========================================
+   ACTIVE TASK TABLE
+========================================== */
+
+function renderTable(){
+ const rows=filteredActiveTasks();
+
+ if(!rows.length){
+  tbody.innerHTML='<tr class="empty"><td colspan="6">No active tasks match the selected filters.</td></tr>';
+ }else{
+  tbody.innerHTML=rows.map(t=>{
+   const q=quadOf(t);
+
+   return `<tr data-id="${t.id}" style="--q:${QUADRANTS[q].color}">
+    <td>
+     <label class="status-cell">
+      <select data-action="status" class="${statusClass(t.status)}">
+       <option value="Not Started" ${t.status==='Not Started'?'selected':''}>Not Started</option>
+       <option value="In Progress" ${t.status==='In Progress'?'selected':''}>In Progress</option>
+       <option value="Completed">Completed</option>
+      </select>
+     </label>
+    </td>
+    <td class="task-cell"><span class="q-dot"></span>${esc(t.title)}</td>
+    <td class="center"><input type="checkbox" data-action="urgent" ${t.urgent?'checked':''}></td>
+    <td class="center"><input type="checkbox" data-action="important" ${t.important?'checked':''}></td>
+    <td class="due">${displayDate(t.due)}</td>
+    <td><button class="delete-task" data-action="delete">Delete</button></td>
+   </tr>`;
+  }).join('');
+ }
+
+ $('tableCount').textContent=rows.length+' of '+activeTasks().length+' active tasks';
+ $('tableFilterLabel').textContent=
+  activeFilter==='all'?'All priorities':QUADRANTS[activeFilter].name;
+
+ $('tableFooter').textContent=
+  'Showing '+rows.length+' matching tasks. Completed tasks are stored separately below.';
+}
+
+/* ==========================================
+   QUADRANT CARDS
+========================================== */
+
+function renderQuadrants(){
+ quadrantsEl.innerHTML=Object.keys(QUADRANTS).map(key=>{
+  const q=QUADRANTS[key];
+
+  // Only active tasks appear in cards.
+  const all=activeTasks().filter(t=>quadOf(t)===key);
+  const done=0;
+  const pct=0;
+
+  const expanded=!!expandedCards[key];
+  const visible=expanded?all:all.slice(0,CARD_LIMIT);
+
+  const items=visible.length?visible.map(t=>`
+   <li>
+    <span class="dot"></span>
+    <span class="t">${esc(t.title)}</span>
+    <em>${displayDate(t.due)}</em>
+   </li>`).join(''):'<li class="empty-list">No active tasks</li>';
+
+  const hiddenCount=Math.max(0,all.length-CARD_LIMIT);
+
+  return `<article class="quad-card" style="--q:${q.color}">
+   <header>
+    <h3>${q.name}</h3>
+    <span>${all.length} active tasks</span>
+   </header>
+
+   <p class="hint">${q.hint}</p>
+
+   <div class="donut">
+    <svg viewBox="0 0 120 120">
+     <circle class="track" cx="60" cy="60" r="52"></circle>
+     <circle class="arc" cx="60" cy="60" r="52"
+      stroke-dasharray="0 ${C}"></circle>
+    </svg>
+    <div class="donut-text">
+     <strong>${all.length}</strong>
+     <span>Active tasks</span>
+    </div>
+   </div>
+
+   <ul class="quad-list">${items}</ul>
+
+   <div class="quad-actions">
+    <span>${all.length} total · ${Math.min(all.length,CARD_LIMIT)} displayed</span>
+    ${all.length>CARD_LIMIT?
+     `<button type="button" data-expand="${key}">
+      ${expanded?'Show less':'View all ('+hiddenCount+' more)'}
+     </button>`:''}
+   </div>
+  </article>`;
+ }).join('');
+}
+
+/* ==========================================
+   COMPLETED TASKS ARCHIVE
+========================================== */
+
+function renderCompleted(){
+ const done=completedTasks();
+
+ if(!done.length){
+  completedRows.innerHTML='<tr><td colspan="5" class="completed-empty">No completed tasks yet. Completed tasks will appear here.</td></tr>';
+  return;
+ }
+
+ completedRows.innerHTML=done.map(t=>`
+  <tr data-id="${t.id}">
+   <td><span style="color:#16a34a;font-weight:800;font-size:11px">✓ Completed</span></td>
+   <td class="task-cell">${esc(t.title)}</td>
+   <td>${esc(QUADRANTS[quadOf(t)].name)}</td>
+   <td class="due">${displayDate(t.due)}</td>
+   <td>
+    <button class="restore-task" data-action="reopen">Reopen</button>
+    <button class="delete-task" data-action="delete-completed">Delete</button>
+   </td>
+  </tr>
+ `).join('');
+}
+
+/* ==========================================
+   MASTER RENDER
+========================================== */
+
+function renderAll(){
+ renderQuickView();
+ renderFilters();
+ renderTable();
+ renderQuadrants();
+ renderCompleted();
+}
+
+/* ==========================================
+   TASK TABLE INTERACTIONS
+========================================== */
+
+tbody.addEventListener('change',function(event){
+ const input=event.target;
+ const row=input.closest('tr');
+ if(!row)return;
+
+ const task=tasks.find(t=>t.id===Number(row.dataset.id));
+ if(!task)return;
+
+ if(input.dataset.action==='status'){
+  task.status=input.value;
+ }else if(input.dataset.action==='urgent'){
+  task.urgent=input.checked;
+ }else if(input.dataset.action==='important'){
+  task.important=input.checked;
+ }
+
+ saveTasks();
+ renderAll();
+});
+
+tbody.addEventListener('click',function(event){
+ const btn=event.target.closest('[data-action="delete"]');
+ if(!btn)return;
+
+ const row=btn.closest('tr');
+ const id=Number(row.dataset.id);
+
+ if(!confirm('Delete this task permanently?'))return;
+
+ tasks=tasks.filter(t=>t.id!==id);
+ saveTasks();
+ renderAll();
+});
+
+/* ==========================================
+   COMPLETED TASK INTERACTIONS
+========================================== */
+
+completedRows.addEventListener('click',function(event){
+ const button=event.target.closest('[data-action]');
+ if(!button)return;
+
+ const row=button.closest('tr');
+ const id=Number(row.dataset.id);
+ const task=tasks.find(t=>t.id===id);
+ if(!task)return;
+
+ if(button.dataset.action==='reopen'){
+  task.status='Not Started';
+ }else if(button.dataset.action==='delete-completed'){
+  if(!confirm('Permanently delete this completed task?'))return;
+  tasks=tasks.filter(t=>t.id!==id);
+ }
+
+ saveTasks();
+ renderAll();
+});
+
+/* ==========================================
+   CARD EXPANSION
+========================================== */
+
+quadrantsEl.addEventListener('click',function(event){
+ const button=event.target.closest('[data-expand]');
+ if(!button)return;
+
+ const key=button.dataset.expand;
+ expandedCards[key]=!expandedCards[key];
+ renderQuadrants();
+});
+
+/* ==========================================
+   FILTER INTERACTIONS
+========================================== */
+
+filtersEl.addEventListener('click',function(event){
+ const button=event.target.closest('[data-filter]');
+ if(!button)return;
+
+ activeFilter=button.dataset.filter;
+ renderAll();
+});
+
+$('dueFilter').addEventListener('change',function(){
+ dueFilter=this.value;
+ $('customRange').classList.toggle('hidden',dueFilter!=='custom');
+ renderAll();
+});
+
+$('applyDates').addEventListener('click',function(){
+ customFrom=$('dateFrom').value;
+ customTo=$('dateTo').value;
+
+ if(customFrom&&customTo&&customFrom>customTo){
+  alert('The start date cannot be after the end date.');
+  return;
+ }
+
+ renderAll();
+});
+
+$('clearFilters').addEventListener('click',function(){
+ activeFilter='all';
+ dueFilter='all';
+ customFrom='';
+ customTo='';
+ $('dueFilter').value='all';
+ $('dateFrom').value='';
+ $('dateTo').value='';
+ $('customRange').classList.add('hidden');
+ renderAll();
+});
+
+/* ==========================================
+   ADD TASK
+========================================== */
+
+$('addForm').addEventListener('submit',function(event){
+ event.preventDefault();
+
+ const title=$('newTask').value.trim();
+ if(!title)return;
+
+ tasks.push({
+  id:nextId(),
+  title:title,
+  status:'Not Started',
+  urgent:$('newUrgent').checked,
+  important:$('newImportant').checked,
+  due:$('newDue').value
+ });
+
+ saveTasks();
+ this.reset();
+
+ activeFilter='all';
+ dueFilter='all';
+ $('dueFilter').value='all';
+ $('customRange').classList.add('hidden');
+
+ renderAll();
+});
+
+/* ==========================================
+   COMPLETED ARCHIVE SHOW/HIDE
+========================================== */
+
+function showCompleted(){
+ $('completedPanel').scrollIntoView({behavior:'smooth',block:'start'});
+ $('completedContent').classList.remove('hidden');
+ $('toggleCompleted').textContent='Hide archive ▲';
+}
+
+$('completedButton').addEventListener('click',showCompleted);
+
+$('toggleCompleted').addEventListener('click',function(){
+ const content=$('completedContent');
+ const hidden=content.classList.toggle('hidden');
+ this.textContent=hidden?'Show archive ▼':'Hide archive ▲';
+});
+
+/* ==========================================
+   JSON BACKUP
+========================================== */
+
+$('exportJson').addEventListener('click',function(){
+ const backup={
+  application:'Eisenhower Matrix Task Priority Tracker',
+  version:BACKUP_VERSION,
+  exportedAt:new Date().toISOString(),
+  totalTasks:tasks.length,
+  tasks:tasks
+ };
+
+ downloadFile(
+  new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),
+  'task-tracker-backup-'+localToday()+'.json'
+ );
+
+ setBackupStatus('JSON backup downloaded.','success');
+});
+
+$('importButton').addEventListener('click',()=>$('restoreFile').click());
+
+$('restoreFile').addEventListener('change',function(event){
+ const file=event.target.files[0];
+ if(!file)return;
+
+ const reader=new FileReader();
+
+ reader.onload=function(){
+  try{
+   const backup=JSON.parse(reader.result);
+
+   if(!backup||!Array.isArray(backup.tasks)){
+    throw new Error('Invalid backup format.');
+   }
+
+   const valid=backup.tasks.every(t=>
+    t&&Number.isSafeInteger(Number(t.id))&&Number(t.id)>0&&
+    typeof t.title==='string'&&t.title.trim()&&
+    ['Not Started','In Progress','Completed'].includes(t.status)&&
+    typeof t.urgent==='boolean'&&typeof t.important==='boolean'&&
+    (typeof t.due==='string'||t.due==null)
+   );
+
+   if(!valid)throw new Error('Invalid task records.');
+
+   const ids=backup.tasks.map(t=>Number(t.id));
+   if(new Set(ids).size!==ids.length)throw new Error('Duplicate task IDs.');
+
+   const restored=backup.tasks.map(normalizeTask);
+
+   if(!confirm(
+    'Restore '+restored.length+' tasks?\n\n'+
+    'Your current task list will be replaced.'
+   ))return;
+
+   tasks=restored;
+   activeFilter='all';
+   dueFilter='all';
+   $('dueFilter').value='all';
+   saveTasks();
+   renderAll();
+
+   alert('Successfully restored '+tasks.length+' tasks.');
+   setBackupStatus('Backup restored successfully.','success');
+
+  }catch(error){
+   alert('Import failed: '+error.message);
+   setBackupStatus('Import failed. Existing tasks preserved.','error');
+  }finally{
+   event.target.value='';
+  }
+ };
+
+ reader.onerror=function(){
+  alert('Could not read backup file.');
+  event.target.value='';
+ };
+
+ reader.readAsText(file);
+});
+
+/* ==========================================
+   CSV EXPORT
+========================================== */
+
+$('exportCsv').addEventListener('click',function(){
+ const headers=['ID','Task','Status','Urgent','Important','Quadrant','Due Date'];
+
+ const rows=tasks.map(t=>[
+  t.id,t.title,t.status,
+  t.urgent?'Yes':'No',
+  t.important?'Yes':'No',
+  QUADRANTS[quadOf(t)].name,
+  t.due||''
+ ]);
+
+ function cell(value){
+  let s=String(value??'');
+  if(/^[=+\-@\t\r]/.test(s))s="'"+s;
+  return '"'+s.replace(/"/g,'""')+'"';
+ }
+
+ const csv='\uFEFF'+[headers,...rows]
+  .map(row=>row.map(cell).join(',')).join('\r\n');
+
+ downloadFile(
+  new Blob([csv],{type:'text/csv;charset=utf-8;'}),
+  'task-tracker-'+localToday()+'.csv'
+ );
+
+ setBackupStatus('Excel-compatible CSV exported.','success');
+});
+
+/* ==========================================
+   DOWNLOAD HELPER
+========================================== */
+
+function downloadFile(blob,filename){
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;
+ a.download=filename;
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+$('printButton').addEventListener('click',()=>window.print());
+
+/* ==========================================
+   START APPLICATION
+========================================== */
+
+renderAll();
+
+if(localStorage.getItem(STORAGE_KEY)!==null){
+ setBackupStatus('Previously saved tasks restored.','success');
+}else{
+ setBackupStatus('Automatic saving enabled.','success');
+}
+
+})();
+</script>
+</body>
+</html>
